@@ -318,7 +318,48 @@ footer li a:hover{color:var(--goldsoft);padding-left:.4rem}
 @media(max-width:1020px){.svc-block{grid-template-columns:1fr;gap:1.6rem}.values{grid-template-columns:1fr}.svc-media img{height:360px}}
 @media(max-width:640px){.pagehero{padding:9rem 0 5rem}.svc,.band{padding:5rem 0}.contact-row b{font-size:1.3rem}}
 </style>
-</head>
+<style>
+/* rv-motion-v2: reveal perceptivel no mobile, repetindo ao subir e descer */
+:root{--rv-ease:cubic-bezier(.4,.72,.28,1)}
+html,body{overflow-x:hidden;overflow-x:clip}
+.split>*,.localgrid>*{min-width:0}
+.ph{max-width:100%}
+header .btn{flex:none;white-space:nowrap}
+header nav.main a.navcta{padding:.82rem 1.55rem;color:#fff}
+html.js .rv,html.js .rv-l,html.js .rv-r,html.js .rv-img{opacity:1;transform:none;clip-path:none;transition:opacity .92s var(--rv-ease),transform .92s var(--rv-ease);transition-delay:var(--rvd,0ms)}
+html.js .rv-img{transition-duration:1s}
+html.js .rv.out{opacity:0;transform:translateY(42px) scale(.985);transition-delay:0ms}
+html.js .rv-l.out{opacity:0;transform:translateX(-48px);transition-delay:0ms}
+html.js .rv-r.out{opacity:0;transform:translateX(48px);transition-delay:0ms}
+html.js .rv-img.out{opacity:0;transform:translateY(38px) scale(.96);transition-delay:0ms}
+html.js .rv.d1,html.js .rv.d2,html.js .rv.d3{transition-delay:var(--rvd,0ms)}
+html.js .rv.out.d1,html.js .rv.out.d2,html.js .rv.out.d3{transition-delay:0ms}
+.rv-mask{display:block;overflow:hidden;padding:.1em .07em .15em;margin:-.1em -.07em -.15em}
+.rv-mask-in{display:block;transform:none;transition:transform .98s var(--rv-ease);transition-delay:calc(var(--rvd,0ms) + 60ms)}
+html.js .out .rv-mask-in{transform:translateY(115%);transition-delay:0ms}
+html.js h2.rv.out,html.js .head.rv.out{opacity:1;transform:none}
+.head.rv .eyebrow{transition:opacity .8s var(--rv-ease),transform .8s var(--rv-ease);transition-delay:var(--rvd,0ms)}
+.head.rv>p{transition:opacity .85s var(--rv-ease),transform .85s var(--rv-ease);transition-delay:calc(var(--rvd,0ms) + 200ms)}
+html.js .head.rv.out .eyebrow{opacity:0;transform:translateY(18px);transition-delay:0ms}
+html.js .head.rv.out>p{opacity:0;transform:translateY(26px);transition-delay:0ms}
+@media(max-width:1020px){
+ html.js .rv-l.out,html.js .rv-r.out{transform:translateY(42px) scale(.97)}
+}
+@media(max-width:640px){
+ .ph.wide{min-height:0!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html.js .rv.out,html.js .rv-l.out,html.js .rv-r.out,html.js .rv-img.out{opacity:1!important;transform:none!important}
+ html.js .out .rv-mask-in{transform:none!important;transition:none!important}
+ html.js .head.rv.out .eyebrow,html.js .head.rv.out>p{opacity:1!important;transform:none!important}
+}
+
+.fadein{opacity:0;animation:fadeUp .92s var(--rv-ease) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+.d1{animation-delay:.4s}.d2{animation-delay:.58s}.d3{animation-delay:.76s}
+.line-mask>span{animation-duration:1.05s;animation-timing-function:var(--rv-ease)}
+@media(prefers-reduced-motion:reduce){.fadein{opacity:1!important;animation:none!important}.line-mask>span{transform:none!important;animation:none!important}}
+</style></head>
 <body>
 <div id="progress"></div>
 <header id="header">
@@ -499,17 +540,42 @@ document.querySelectorAll('.mobilemenu a').forEach(a => a.addEventListener('clic
  document.body.style.overflow = '';
  burger.setAttribute('aria-expanded', 'false');
 }));
-/* reveal repetindo ao subir e descer, com stagger por grupo */
-const revealEls = document.querySelectorAll('.rv, .rv-l, .rv-r, .rv-img');
-revealEls.forEach(el => {
- const siblings = [...el.parentElement.children].filter(c => c.classList && (c.classList.contains('rv') || c.classList.contains('rv-l') || c.classList.contains('rv-r')));
- const idx = siblings.indexOf(el);
- if (idx > 0) el.style.transitionDelay = Math.min(idx * 0.09, 0.45) + 's';
+/* rv-motion-v2: entra quando ja esta na tela, repete ao sair de vista */
+(function(){
+var reducedRv=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('h2').forEach(function(h){
+ if(h.closest('footer'))return;
+ if(!h.classList.contains('rv')&&!h.closest('.rv')){var head=h.closest('.head');(head||h).classList.add('rv');}
+ if(!h.querySelector('.rv-mask'))h.innerHTML='<span class="rv-mask"><span class="rv-mask-in">'+h.innerHTML+'</span></span>';
 });
-const io = new IntersectionObserver(entries => {
- entries.forEach(e => e.target.classList.toggle('in', e.isIntersecting));
-}, {threshold: 0.06, rootMargin: '0px 0px 10% 0px'});
-revealEls.forEach(el => io.observe(el));
+document.querySelectorAll('.ph,.portrait').forEach(function(el){
+ if(!el.classList.contains('rv')&&!el.classList.contains('rv-l')&&!el.classList.contains('rv-r')&&!el.classList.contains('rv-img')&&!el.closest('.rv,.rv-l,.rv-r'))el.classList.add('rv-img');
+});
+var rvEls=[].slice.call(document.querySelectorAll('.rv,.rv-l,.rv-r,.rv-img'));
+if(reducedRv||!('IntersectionObserver' in window))return;
+rvEls.forEach(function(el){
+ var r=el.getBoundingClientRect();
+ if(r.top>window.innerHeight*.88||r.bottom<0){el.style.transition='none';el.classList.add('out');}
+});
+void document.body.offsetHeight;
+requestAnimationFrame(function(){
+ rvEls.forEach(function(el){el.style.transition='';});
+ var enterIo=new IntersectionObserver(function(es){
+  var entering=es.filter(function(e){return e.isIntersecting&&e.target.classList.contains('out');})
+   .sort(function(a,b){return a.boundingClientRect.top-b.boundingClientRect.top;});
+  entering.forEach(function(e,i){
+   var el=e.target;
+   el.style.setProperty('--rvd',Math.min(i*90,360)+'ms');
+   el.classList.remove('out');
+   setTimeout(function(){el.style.removeProperty('--rvd');},1600);
+  });
+ },{threshold:0,rootMargin:'0px 0px -12% 0px'});
+ var resetIo=new IntersectionObserver(function(es){
+  es.forEach(function(e){if(!e.isIntersecting)e.target.classList.add('out');});
+ },{threshold:0,rootMargin:'70px 0px 70px 0px'});
+ rvEls.forEach(function(el){enterIo.observe(el);resetIo.observe(el);});
+});
+})();
 /* contadores só com números confirmados */
 const fmt = n => n.toLocaleString('pt-BR');
 const cio = new IntersectionObserver(entries => {
